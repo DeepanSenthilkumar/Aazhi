@@ -8,6 +8,9 @@
     "packages/*"
   ],
   "scripts": {
+    "web": "npm run dev --workspace @aazhi/web",
+    "preweb": "npm run build --workspace @aazhi/shared",
+    "api": "npm run dev --workspace @aazhi/api",
     "dev:web": "npm run dev --workspace @aazhi/web",
     "predev:web": "npm run build --workspace @aazhi/shared",
     "dev:api": "npm run dev --workspace @aazhi/api",
@@ -19,5 +22,9 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0"
   }
 }

@@ -41,8 +41,8 @@ packages/
 ```bash
 npm install                     # installs all workspaces
 npm run prisma:generate         # Prisma client (no DB needed)
-npm run dev:web                 # http://localhost:5173
-npm run dev:api                 # http://localhost:8080 (needs apps/api/.env)
+npm run web                     # frontend → http://localhost:5173 (defaults)
+npm run api                     # API → http://localhost:8080 (needs apps/api/.env)
 ```
 
 Copy `apps/api/.env.example` → `apps/api/.env` and fill in Neon / Cloudinary
@@ -52,6 +52,7 @@ credentials before running the API against real services.
 
 | Command | Effect |
 | --- | --- |
+| `npm run web` / `npm run api` | Start frontend / API dev servers with defaults |
 | `npm run build` | Typecheck + build every workspace |
 | `npm run typecheck` | Strict TS across web, api, shared |
 | `npm run prisma:migrate` | Create/apply migrations (dev) |

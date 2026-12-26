@@ -26,7 +26,7 @@
 }
 
 .brand { display: inline-flex; align-items: center; gap: 11px; }
-.brand-mark { width: 42px; height: 42px; flex: none; filter: drop-shadow(0 4px 10px rgba(16,178,206,0.35)); }
+.brand-mark { height: 46px; width: auto; flex: none; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(16,178,206,0.28)); }
 .brand-text {
   font-family: var(--font-display);
   font-weight: 800;
