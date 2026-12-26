@@ -1,0 +1,93 @@
+// Aazhi — Prisma schema (Neon Postgres, ap-south-1)
+// Relational core: Category 1→N Product 1→N ImageAsset; User for admin auth.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(ADMIN)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  refreshTokens RefreshToken[]
+
+  @@index([email])
+}
+
+model Category {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  name          String
+  tagline       String    @default("")
+  description   String    @default("")
+  accent        String    @default("brand")
+  coverImageUrl String?
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  products      Product[]
+}
+
+model Product {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  name        String
+  origin      String       @default("")
+  description String       @default("")
+  /// Flexible per-category attributes (grade, moisture, density, finish…)
+  specs       Json         @default("{}")
+  categoryId  String
+  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  images      ImageAsset[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([categoryId])
+  @@index([name])
+}
+
+model ImageAsset {
+  id        String   @id @default(cuid())
+  /// Cloudinary public URL (transformations applied at render time)
+  url       String
+  /// Cloudinary public_id — required for deletes/transformations
+  publicId  String   @unique
+  alt       String   @default("")
+  width     Int?
+  height    Int?
+  bytes     Int?
+  isPrimary Boolean  @default(false)
+  sortOrder Int      @default(0)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  /// Argon2id hash of the rotating refresh token
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}

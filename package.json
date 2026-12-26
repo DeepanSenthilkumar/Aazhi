@@ -1,0 +1,22 @@
+{
+  "name": "aazhi",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Aazhi Export and Imports — interactive trade platform (monorepo)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @aazhi/web",
+    "dev:api": "npm run dev --workspace @aazhi/api",
+    "build": "npm run build --workspaces --if-present",
+    "build:web": "npm run build --workspace @aazhi/web",
+    "build:api": "npm run build --workspace @aazhi/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "prisma:generate": "npm run prisma:generate --workspace @aazhi/api"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
