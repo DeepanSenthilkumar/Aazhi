@@ -10,7 +10,7 @@
     "types": ["node"],
     "baseUrl": ".",
     "paths": {
-      "@aazhi/shared": ["../../packages/shared/src/index.ts"]
+      "@aazhi/shared": ["../../packages/shared/dist/index.d.ts"]
     }
   },
   "include": ["src", "prisma/seed.ts"]
