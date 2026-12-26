@@ -9,8 +9,9 @@
   ],
   "scripts": {
     "dev:web": "npm run dev --workspace @aazhi/web",
+    "predev:web": "npm run build --workspace @aazhi/shared",
     "dev:api": "npm run dev --workspace @aazhi/api",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspace @aazhi/shared && npm run build --workspaces --if-present",
     "build:web": "npm run build --workspace @aazhi/web",
     "build:api": "npm run build --workspace @aazhi/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
