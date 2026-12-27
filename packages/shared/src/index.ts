@@ -53,10 +53,15 @@ export const categorySchema = z.object({
 });
 export type CategoryDto = z.infer<typeof categorySchema>;
 
-export const categoryInputSchema = categorySchema.omit({
-  id: true,
-  productCount: true,
-});
+export const categoryInputSchema = categorySchema
+  .omit({ id: true, productCount: true })
+  .extend({
+    /** Optional on create/update — the API derives a unique slug from slug || name. */
+    slug: z
+      .string()
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+      .optional(),
+  });
 export type CategoryInputDto = z.infer<typeof categoryInputSchema>;
 
 export const productSchema = z.object({

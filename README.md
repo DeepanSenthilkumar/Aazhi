@@ -48,6 +48,22 @@ npm run api                     # API → http://localhost:8080 (needs apps/api/
 Copy `apps/api/.env.example` → `apps/api/.env` and fill in Neon / Cloudinary
 credentials before running the API against real services.
 
+### Local Postgres bridge (this Windows host only)
+
+Prisma's rustls TLS stack cannot reach Neon from this machine (Node's TLS can —
+verified with `pg`). For local dev, `scripts/neon-proxy.cjs` bridges the PG wire:
+Prisma connects plaintext to loopback, the bridge re-encrypts to Neon.
+
+```bash
+node scripts/neon-proxy.cjs     # keep running in a separate terminal
+#   127.0.0.1:5433 → pooled endpoint  (DATABASE_URL, sslmode=disable&pgbouncer=true)
+#   127.0.0.2:5433 → direct endpoint  (DIRECT_URL, sslmode=disable)
+```
+
+> **Vercel does NOT use the bridge.** In production env vars, set the real Neon
+> console URLs: pooled (`…-pooler…`) for `DATABASE_URL` (with `pgbouncer=true`),
+> direct for `DIRECT_URL`, both with `sslmode=require`.
+
 ## Scripts
 
 | Command | Effect |
@@ -56,7 +72,8 @@ credentials before running the API against real services.
 | `npm run build` | Typecheck + build every workspace |
 | `npm run typecheck` | Strict TS across web, api, shared |
 | `npm run prisma:migrate` | Create/apply migrations (dev) |
-| `npm run seed` | Seed admin user + starter catalog |
+| `npm run seed` | Seed admin user + starter catalog (77 products / 6 categories) |
+| `node scripts/smoke-phase2.mjs` | End-to-end API smoke test (run from `apps/api` after build) |
 
 ## Security baseline
 

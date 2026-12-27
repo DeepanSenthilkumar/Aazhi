@@ -1,41 +1,48 @@
-/**
- * Aazhi API — Fastify + Prisma + zod.
- * Phase 2 scaffold: hardened server bootstrap, health route, and the auth
- * route shell wired to the shared zod contracts. CRUD modules land next.
- */
+import 'dotenv/config';
 import Fastify from 'fastify';
-import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
+import cookie from '@fastify/cookie';
 import jwt from '@fastify/jwt';
+import multipart from '@fastify/multipart';
 import { ZodError } from 'zod';
-import { healthSchema, loginSchema } from '@aazhi/shared';
+import { healthSchema } from '@aazhi/shared';
+import authRoutes from './routes/auth.routes';
+import publicRoutes from './routes/public.routes';
+import adminRoutes from './routes/admin.routes';
+import { authenticate, type AccessPayload } from './lib/auth';
 
-const PORT = Number(process.env.PORT ?? 8080);
-const JWT_SECRET = process.env.JWT_SECRET;
-const WEB_ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:5173';
-
-if (!JWT_SECRET && process.env.NODE_ENV === 'production') {
-  // Fail fast: never boot with an unsigned token surface.
-  throw new Error('JWT_SECRET must be set in production');
+declare module 'fastify' {
+  interface FastifyInstance {
+    config: { NODE_ENV: string };
+    authenticate: typeof authenticate;
+  }
+}
+declare module '@fastify/jwt' {
+  interface FastifyJWT {
+    payload: AccessPayload;
+    user: AccessPayload;
+  }
 }
 
-const app = Fastify({
-  logger: true,
-  // Reject oversized payloads early (image uploads go through multipart limits).
-  bodyLimit: 1_048_576,
-});
+const NODE_ENV = process.env.NODE_ENV ?? 'development';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  if (NODE_ENV === 'production') throw new Error('JWT_SECRET must be set in production');
+  // eslint-disable-next-line no-console
+  console.warn('[aazhi-api] JWT_SECRET missing — using dev-only insecure secret');
+}
+const WEB_ORIGIN = (process.env.WEB_ORIGIN ?? 'http://localhost:5173').split(',');
 
-app.register(cors, {
-  origin: WEB_ORIGIN.split(','),
-  credentials: true, // refresh cookie is httpOnly + SameSite=Strict
-});
+const app = Fastify({ logger: true, bodyLimit: 1_048_576 });
+
+app.decorate('config', { NODE_ENV });
+app.decorate('authenticate', authenticate);
+
+app.register(cors, { origin: WEB_ORIGIN, credentials: true });
 app.register(cookie);
-app.register(jwt, {
-  secret: JWT_SECRET ?? 'dev-only-insecure-secret',
-  sign: { expiresIn: '15m' }, // short-lived access token by design
-});
+app.register(jwt, { secret: JWT_SECRET ?? 'dev-only-insecure-secret', sign: { expiresIn: '15m' } });
+app.register(multipart, { limits: { fileSize: 8 * 1024 * 1024, files: 1 } });
 
-/* ------------------------------ validation hook ----------------------------- */
 app.setErrorHandler((error, _request, reply) => {
   if (error instanceof ZodError) {
     return reply.status(422).send({
@@ -43,34 +50,26 @@ app.setErrorHandler((error, _request, reply) => {
       issues: error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
     });
   }
+  if (error.statusCode && error.statusCode < 500) {
+    return reply.status(error.statusCode).send({ error: error.message });
+  }
   app.log.error(error);
   return reply.status(500).send({ error: 'Internal server error' });
 });
 
-/* ----------------------------------- routes --------------------------------- */
 app.get('/api/health', async () =>
-  healthSchema.parse({
-    ok: true,
-    service: 'aazhi-api',
-    timestamp: new Date().toISOString(),
-  }),
-);
+  healthSchema.parse({ ok: true, service: 'aazhi-api', timestamp: new Date().toISOString() }));
 
-app.post('/api/v1/auth/login', async (request, reply) => {
-  const dto = loginSchema.parse(request.body);
-  // Phase 2: Prisma lookup + Argon2id verify + rotating refresh cookie.
-  request.log.info({ email: dto.email }, 'login attempt (stub)');
-  return reply.status(501).send({ error: 'Auth persistence lands with the Neon connection' });
-});
+app.register(authRoutes, { prefix: '/api/v1/auth' });
+app.register(publicRoutes, { prefix: '/api/v1' });
+app.register(adminRoutes, { prefix: '/api/v1/admin' });
 
-/* ----------------------------------- boot ----------------------------------- */
-const start = async (): Promise<void> => {
+const start = async () => {
   try {
-    await app.listen({ port: PORT, host: '0.0.0.0' });
-  } catch (err) {
-    app.log.error(err);
+    await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });
+  } catch (error) {
+    app.log.error(error);
     process.exit(1);
   }
 };
-
 void start();
