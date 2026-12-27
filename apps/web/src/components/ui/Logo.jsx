@@ -6,15 +6,40 @@
  */
 export default function Logo({ size = 44, variant = 'mark', ...rest }) {
   const full = variant === 'full';
+  if (full) {
+    return (
+      <img
+        className="brand-mark brand-mark--full"
+        src="/images/brand/aazhi-logo-transparent.png"
+        alt="Aazhi Export and Imports"
+        style={{ height: size }}
+        loading="eager"
+        decoding="async"
+        {...rest}
+      />
+    );
+  }
+  // Mark ships in two finishes: silver for dark headers, ink for the
+  // frosted-white scrolled header (swapped purely via CSS, no re-render).
   return (
-    <img
-      className={`brand-mark ${full ? 'brand-mark--full' : ''}`}
-      src={full ? '/images/brand/aazhi-logo-transparent.png' : '/images/brand/aazhi-mark-transparent.png'}
-      alt="Aazhi Export and Imports"
-      style={{ height: size }}
-      loading="eager"
-      decoding="async"
-      {...rest}
-    />
+    <span className="brand-mark-pair" style={{ height: size }} {...rest}>
+      <img
+        className="brand-mark brand-mark--light"
+        src="/images/brand/aazhi-mark-transparent.png"
+        alt="Aazhi Export and Imports"
+        style={{ height: size }}
+        loading="eager"
+        decoding="async"
+      />
+      <img
+        className="brand-mark brand-mark--ink"
+        src="/images/brand/aazhi-mark-ink.png"
+        alt=""
+        aria-hidden="true"
+        style={{ height: size }}
+        loading="eager"
+        decoding="async"
+      />
+    </span>
   );
 }

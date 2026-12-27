@@ -27,6 +27,10 @@
 
 .brand { display: inline-flex; align-items: center; gap: 11px; }
 .brand-mark { height: 46px; width: auto; flex: none; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(16,178,206,0.28)); }
+.brand-mark-pair { display: inline-flex; align-items: center; flex: none; }
+.brand-mark--ink { display: none; }
+.is-scrolled .brand-mark--light { display: none; }
+.is-scrolled .brand-mark--ink { display: inline-block; filter: none; }
 .brand-text {
   font-family: var(--font-display);
   font-weight: 800;

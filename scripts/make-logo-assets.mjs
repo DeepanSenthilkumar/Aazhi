@@ -31,8 +31,9 @@ const keyAlpha = (r, g, b) => {
 /**
  * @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 fractions
  * @param {number} down integer downscale factor (box-filter average)
+ * @param {(r:number,g:number,b:number)=>[number,number,number]} [remap] per-pixel colour remap
  */
-const emit = (name, x0, y0, x1, y1, down = 1) => {
+const emit = (name, x0, y0, x1, y1, down = 1, remap) => {
   const sx = Math.round(x0 * width);
   const sy = Math.round(y0 * height);
   const sw = Math.round(((x1 - x0) * width) / down);
@@ -60,10 +61,14 @@ const emit = (name, x0, y0, x1, y1, down = 1) => {
         }
       }
       const n = down * down;
+      let or = Math.round(r / n);
+      let og = Math.round(g / n);
+      let ob = Math.round(b / n);
+      if (remap) [or, og, ob] = remap(or, og, ob);
       const di = (y * sw + x) * 4;
-      png.data[di] = Math.round(r / n);
-      png.data[di + 1] = Math.round(g / n);
-      png.data[di + 2] = Math.round(b / n);
+      png.data[di] = or;
+      png.data[di + 1] = og;
+      png.data[di + 2] = ob;
       png.data[di + 3] = Math.round(a / n);
     }
   }
@@ -77,3 +82,16 @@ const emit = (name, x0, y0, x1, y1, down = 1) => {
 emit('aazhi-mark-transparent.png', 0.03, 0.03, 0.97, 0.72, 4);
 // Full lockup: everything, for dark surfaces (footer band, login, social cards).
 emit('aazhi-logo-transparent.png', 0.0, 0.0, 1.0, 1.0, 2);
+// Ink variant for the frosted-white scrolled header: low-chroma pixels (silver
+// lettering, foam) get an inverted luminance so the metal reads dark, while the
+// saturated cyan wave and gold moon keep their colour.
+const toInk = (r, g, b) => {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const sat = max === 0 ? 0 : (max - min) / max;
+  if (sat >= 0.3) return [r, g, b];
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const nl = Math.round(255 - lum);
+  return [nl, nl, nl];
+};
+emit('aazhi-mark-ink.png', 0.03, 0.03, 0.97, 0.72, 4, toInk);
