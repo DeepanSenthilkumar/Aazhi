@@ -6,10 +6,10 @@ import Badge from '../components/ui/Badge';
 import Icon from '../components/ui/Icon';
 import Button from '../components/ui/Button';
 import CtaBand from '../components/ui/CtaBand';
+import DataError from '../components/ui/DataError';
 import ProductCard from '../components/products/ProductCard';
 import NotFoundPage from './NotFoundPage';
-import { getCategory } from '../data/categories';
-import { PRODUCTS, countProducts } from '../data/products';
+import { getCategories, getCategoryProducts } from '../lib/api';
 
 /**
  * Category catalog view: live search + subgroup filter chips over the
@@ -17,17 +17,40 @@ import { PRODUCTS, countProducts } from '../data/products';
  */
 export default function CategoryPage() {
   const { slug } = useParams();
-  const category = getCategory(slug);
+  const [category, setCategory] = useState(null);
+  const [catalog, setCatalog] = useState(null); // { groups, total }
+  const [error, setError] = useState('');
+  const [notFound, setNotFound] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [query, setQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState('All');
 
   useEffect(() => {
+    let alive = true;
+    setCategory(null);
+    setCatalog(null);
+    setError('');
+    setNotFound(false);
     setQuery('');
     setActiveGroup('All');
-    if (category) document.title = `${category.name} — Aazhi Products`;
-  }, [slug, category]);
+    (async () => {
+      try {
+        const [cats, data] = await Promise.all([getCategories(), getCategoryProducts(slug)]);
+        if (!alive) return;
+        const cat = cats.find((c) => c.slug === slug);
+        if (!cat) { setNotFound(true); return; }
+        setCategory(cat);
+        setCatalog(data);
+        document.title = `${cat.name} — Aazhi Products`;
+      } catch (err) {
+        if (alive) setError(err.message);
+      }
+    })();
+    return () => { alive = false; };
+  }, [slug, reloadKey]);
 
-  const groups = useMemo(() => PRODUCTS[slug] || [], [slug]);
+  const groups = catalog?.groups ?? [];
+  const totalCount = catalog?.total ?? 0;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -48,7 +71,27 @@ export default function CategoryPage() {
 
   const shownCount = filtered.reduce((n, g) => n + g.items.length, 0);
 
-  if (!category) return <NotFoundPage />;
+  // Backend failure is shown directly — never masked with static data.
+  if (error) {
+    return (
+      <section className="section" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center' }}>
+        <div className="container">
+          <DataError message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+        </div>
+      </section>
+    );
+  }
+
+  // 404 only AFTER the catalog finished loading and the slug is genuinely unknown.
+  if (notFound) return <NotFoundPage />;
+
+  if (!category || !catalog) {
+    return (
+      <div className="section" style={{ minHeight: '50vh', display: 'grid', placeItems: 'center' }}>
+        <p style={{ color: 'var(--muted)' }}>Loading catalog…</p>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -61,7 +104,7 @@ export default function CategoryPage() {
         actions={
           <>
             <Badge tone="solid" icon={<Icon name="BadgeCheck" size={13} />}>Export Grade</Badge>
-            <Badge tone="light" icon={<Icon name="Boxes" size={13} />}>{countProducts(slug)} Products</Badge>
+            <Badge tone="light" icon={<Icon name="Boxes" size={13} />}>{totalCount} Products</Badge>
             <Badge tone="light" icon={<Icon name="Ship" size={13} />}>Bulk Order</Badge>
           </>
         }
@@ -94,7 +137,7 @@ export default function CategoryPage() {
               ))}
             </div>
             <span className="result-count" aria-live="polite">
-              {shownCount} of {countProducts(slug)} shown
+              {shownCount} of {totalCount} shown
             </span>
           </div>
 

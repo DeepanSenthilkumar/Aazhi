@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
-import { countProducts } from '../../data/products';
 import Badge from '../ui/Badge';
 import Icon from '../ui/Icon';
 
 /** Category tile used on the Products hub and inside the order modal. */
 export default function CategoryCard({ category, compact = false, onSelect }) {
   const { slug, name, description, image } = category;
-  const count = countProducts(slug);
+  const count = category.productCount ?? 0;
 
   const media = (
     <div className="category-card-media">

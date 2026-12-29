@@ -11,6 +11,8 @@
     "web": "npm run dev --workspace @aazhi/web",
     "preweb": "npm run build --workspace @aazhi/shared",
     "api": "npm run dev --workspace @aazhi/api",
+    "bridge": "node scripts/neon-proxy.cjs",
+    "dev": "concurrently -n bridge,api,web -c cyan,green,magenta \"npm run bridge\" \"npm run api\" \"npm run web\"",
     "dev:web": "npm run dev --workspace @aazhi/web",
     "predev:web": "npm run build --workspace @aazhi/shared",
     "dev:api": "npm run dev --workspace @aazhi/api",
@@ -25,6 +27,7 @@
     "node": ">=20"
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
     "jpeg-js": "^0.4.4",
     "pngjs": "^7.0.0"
   }

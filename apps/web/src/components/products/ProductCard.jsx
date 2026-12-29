@@ -27,7 +27,11 @@ export default function ProductCard({ product, category }) {
   return (
     <article className="card product-card">
       <div className="product-visual" style={{ background: gradient }}>
-        <Icon name={product.icon} size={52} strokeWidth={1.6} />
+        {product.image ? (
+          <img src={product.image} alt={product.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        ) : (
+          <Icon name={product.icon} size={52} strokeWidth={1.6} />
+        )}
       </div>
       <div className="product-body">
         <h3>{product.name}</h3>

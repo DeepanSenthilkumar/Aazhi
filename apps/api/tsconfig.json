@@ -9,10 +9,7 @@
     "noEmit": false,
     "sourceMap": true,
     "types": ["node"],
-    "baseUrl": ".",
-    "paths": {
-      "@aazhi/shared": ["../../packages/shared/dist/index.d.ts"]
-    }
+    "baseUrl": "."
   },
   "include": ["src"]
 }

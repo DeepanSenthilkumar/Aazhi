@@ -41,12 +41,18 @@ packages/
 ```bash
 npm install                     # installs all workspaces
 npm run prisma:generate         # Prisma client (no DB needed)
-npm run web                     # frontend → http://localhost:5173 (defaults)
-npm run api                     # API → http://localhost:8080 (needs apps/api/.env)
+npm run dev                     # ONE command: bridge + API + web together
+#   bridge → loopback :5433 (this host only, needed for Neon TLS)
+#   api    → http://localhost:8080 (needs apps/api/.env)
+#   web    → http://localhost:5173 (falls to 5174/5175 if taken)
 ```
 
 Copy `apps/api/.env.example` → `apps/api/.env` and fill in Neon / Cloudinary
 credentials before running the API against real services.
+
+> **Always start the bridge with the API.** On this Windows host the API can
+> only reach Neon through the local bridge (port 5433). Without it, every
+> DB-backed endpoint returns 500. `npm run dev` starts it for you.
 
 ### Local Postgres bridge (this Windows host only)
 
@@ -55,7 +61,7 @@ verified with `pg`). For local dev, `scripts/neon-proxy.cjs` bridges the PG wire
 Prisma connects plaintext to loopback, the bridge re-encrypts to Neon.
 
 ```bash
-node scripts/neon-proxy.cjs     # keep running in a separate terminal
+npm run bridge                  # or: node scripts/neon-proxy.cjs
 #   127.0.0.1:5433 → pooled endpoint  (DATABASE_URL, sslmode=disable&pgbouncer=true)
 #   127.0.0.2:5433 → direct endpoint  (DIRECT_URL, sslmode=disable)
 ```
@@ -68,6 +74,8 @@ node scripts/neon-proxy.cjs     # keep running in a separate terminal
 
 | Command | Effect |
 | --- | --- |
+| `npm run dev` | Start everything: bridge + API + web (use this day to day) |
+| `npm run bridge` | Neon PG-wire bridge alone (loopback :5433, this host only) |
 | `npm run web` / `npm run api` | Start frontend / API dev servers with defaults |
 | `npm run build` | Typecheck + build every workspace |
 | `npm run typecheck` | Strict TS across web, api, shared |

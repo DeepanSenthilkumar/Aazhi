@@ -1,0 +1,16 @@
+{
+  "//": "Editor/typecheck-only config for prisma/seed.ts — it runs via tsx and must stay out of the emit build (rootDir: src).",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["seed.ts"]
+}

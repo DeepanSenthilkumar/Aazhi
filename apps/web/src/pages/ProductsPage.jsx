@@ -7,15 +7,29 @@ import Button from '../components/ui/Button';
 import CtaBand from '../components/ui/CtaBand';
 import CategoryCard from '../components/products/CategoryCard';
 import CategorySelectModal from '../components/products/CategorySelectModal';
-import { CATEGORIES } from '../data/categories';
-import { TOTAL_PRODUCTS } from '../data/products';
+import DataError from '../components/ui/DataError';
+import { getCategories } from '../lib/api';
 
 export default function ProductsPage() {
   const [modalOpen, setModalOpen] = useState(false);
+  const [cats, setCats] = useState(null);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     document.title = 'Aazhi Products — Export-Grade Agricultural & Industrial Goods';
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    setError('');
+    getCategories()
+      .then((rows) => { if (alive) setCats(rows); })
+      .catch((err) => { if (alive) setError(err.message); });
+    return () => { alive = false; };
+  }, [reloadKey]);
+
+  const totalProducts = cats?.reduce((n, c) => n + (c.productCount ?? 0), 0) ?? 0;
 
   return (
     <>
@@ -23,7 +37,9 @@ export default function ProductsPage() {
         image="/images/warehouse.png"
         eyebrow="Our Products"
         title="Quality-Sourced. Market-Ready. Globally Competitive."
-        subtitle={`Premium agricultural and industrial products sourced directly from trusted producers — ${TOTAL_PRODUCTS} export-grade lines across ${CATEGORIES.length} categories.`}
+        subtitle={cats
+          ? `Premium agricultural and industrial products sourced directly from trusted producers — ${totalProducts} export-grade lines across ${cats.length} categories.`
+          : 'Premium agricultural and industrial products sourced directly from trusted producers.'}
         breadcrumb={[{ label: 'Products' }]}
         actions={
           <>
@@ -46,7 +62,15 @@ export default function ProductsPage() {
             subtitle="We source based on your exact requirement across categories — pick a lane to explore the full catalog."
           />
           <div className="products-grid">
-            {CATEGORIES.map((c, i) => (
+            {error && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <DataError message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+              </div>
+            )}
+            {!error && !cats && (
+              <p style={{ gridColumn: '1 / -1', color: 'var(--muted)' }}>Loading categories…</p>
+            )}
+            {cats?.map((c, i) => (
               <Reveal key={c.slug} delay={i * 80}>
                 <CategoryCard category={c} />
               </Reveal>
