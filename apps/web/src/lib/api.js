@@ -9,7 +9,11 @@
  */
 import { CATEGORIES } from '../data/categories';
 
-export const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
+// Production: web + api are same-origin, so an empty base means relative
+// fetches ("/api/v1/..."). Dev: hit the local Fastify server. Override anytime
+// with VITE_API_URL.
+export const API_BASE =
+  import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:8080');
 
 async function getJSON(path) {
   let res;

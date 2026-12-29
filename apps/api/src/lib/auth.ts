@@ -45,7 +45,9 @@ export async function issueRefreshToken(userId: string, reply: FastifyReply, sec
 export function setRefreshCookie(reply: FastifyReply, value: string, secure: boolean) {
   reply.setCookie(REFRESH_COOKIE, value, {
     httpOnly: true,
-    sameSite: 'strict',
+    // Cross-origin (web and api on different hosts in production) requires
+    // SameSite=None + Secure; local dev stays Strict on plaintext http.
+    sameSite: secure ? 'none' : 'strict',
     secure,
     path: '/api/v1/auth',
     maxAge: Math.floor(REFRESH_TTL_MS / 1000),
@@ -53,7 +55,7 @@ export function setRefreshCookie(reply: FastifyReply, value: string, secure: boo
 }
 
 export function clearRefreshCookie(reply: FastifyReply, secure: boolean) {
-  reply.clearCookie(REFRESH_COOKIE, { httpOnly: true, sameSite: 'strict', secure, path: '/api/v1/auth' });
+  reply.clearCookie(REFRESH_COOKIE, { httpOnly: true, sameSite: secure ? 'none' : 'strict', secure, path: '/api/v1/auth' });
 }
 
 function parseRefreshCookie(request: FastifyRequest): { id: string; raw: string } | null {

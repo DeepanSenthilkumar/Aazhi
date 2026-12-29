@@ -4,7 +4,8 @@
  * an httpOnly cookie the browser manages for us (credentials: 'include').
  * On a 401 we silently try /auth/refresh once, then replay the request.
  */
-const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
+const BASE =
+  import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:8080');
 const TOKEN_KEY = 'aazhi_access_token';
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
